@@ -1,0 +1,20 @@
+{
+  "upstream_repository": "https://github.com/Mabinogi-Cichol/patchhub",
+  "upstream_tag": "v0.7.4",
+  "upstream_commit": "e9a09f450e3dcb643509ffb7a5f1b82ac3cb5ad2",
+  "upstream_archive_url": "https://github.com/Mabinogi-Cichol/patchhub/releases/download/v0.7.4/patchhub-decky.zip",
+  "upstream_archive_sha256": "af340ebd6331e9514a0452ba8faa96583fcf17795490768ec507df301c53196a",
+  "native_runtime_rebuilt": false,
+  "native_files": [
+    {
+      "path": "bin/patchhub-core",
+      "size": 14923344,
+      "sha256": "db2654652850fdd9abc061c200e19759d9105a92500dd883849fd1858f89a82d"
+    },
+    {
+      "path": "bin/patchhub-worker",
+      "size": 990776,
+      "sha256": "045eab42926c672b7fa09f929361fd431dd4d81b3be6c56bdcdca2c41074dd9d"
+    }
+  ]
+}
