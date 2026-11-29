@@ -21,6 +21,7 @@ mkdirSync(join(output, "bin"), { recursive: true });
 mkdirSync(join(output, "backend"), { recursive: true });
 for (const file of ["main.py", "plugin.json", "package.json", "README.md"]) copyFileSync(join(app, file), join(output, file));
 copyFileSync(join(root, "LICENSE"), join(output, "LICENSE"));
+copyFileSync(join(root, "docs/english-native-provenance.json"), join(output, "english-native-provenance.json"));
 // An explicit production allowlist prevents developer Python oracles from
 // becoming a second installation engine in the deployed plugin.
 for (const file of ["bridge.py", "source_service.py", "source_browser.py", "tasks.py", "plugin_settings.py", "state_host.py", "protocol_validation.py", "app_update.py", "remote_server.py", "i18n.py"])
