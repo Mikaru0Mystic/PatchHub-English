@@ -16,7 +16,7 @@ from pathlib import Path
 from plugin_settings import _write_json
 from i18n import t, get_ui_language
 
-REPOSITORY = "Mabinogi-Cichol/patchhub"
+REPOSITORY = "Mikaru0Mystic/PatchHub-English"
 API = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 ASSET = "patchhub-decky.zip"
 INTERVAL = 24 * 60 * 60
