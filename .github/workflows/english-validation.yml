@@ -1,0 +1,34 @@
+name: Bilingual Decky validation
+on:
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: python scripts/project_version.py --check
+      - run: npm run typecheck
+      - run: npm run test -w apps/decky
+      - run: node scripts/test-ui-contract.mjs
+      - run: npm run build:decky
+      - name: Verify host update recovery and source tasks
+        working-directory: apps/decky/backend
+        run: python -m unittest test_i18n test_app_update test_app_update_process test_source_service test_source_tasks
+      - name: Verify installer validation and manual bootstrap
+        run: python -m unittest discover -s scripts -p 'test_install_decky.py'
+      - run: python -m unittest discover -s scripts -p 'test_decky_bootstrap.py'
