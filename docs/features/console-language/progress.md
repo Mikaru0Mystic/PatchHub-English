@@ -27,3 +27,9 @@ Frontend production Rollup build passed. Final source review is recorded with th
 Fixed two startup edges identified during independent review. A corrupt app-update state file now stores only its raw diagnostic and formats the built-in prefix at snapshot time, after Steam has selected the language; subsequent and historical external diagnostics are not rewritten. Initialization now shares the latest promise, so a successful retry is reused by subsequently mounted views. Tightened unknown-console behavior to English even when browser preferences contain Chinese.
 
 Validation of these changes: 10 locale/startup-boundary tests passed, 23 Python locale/update/process tests passed, typecheck and production build passed. The current frontend suite contains 125 tests (115 existing behavior/presentation cases plus 10 localization cases); unchanged prior passing checks were reused. Distinct targeted Python coverage is now 8 locale/integration + 14 update + 1 update-process + 20 source-service + 44 installer tests. Physical-device testing remains pending.
+
+## 2026-11-29 — Bilingual fork packaging
+
+Applied the same reviewed localization to the fork while retaining its manual app-update route and repository identity. The fork update panel is itself bilingual. Package metadata identifies Mikaru0Mystic/PatchHub-English; package/runtime version stays 0.7.4 and the fork release tag is v0.7.4-i18n.1. The upstream PR does not include these fork-only distribution choices.
+
+Fork validation: 124 frontend tests, 57 Python host/localization/source tests, 44 installer tests and 2 bootstrap tests passed. Typecheck, shared UI contracts, version consistency, production build and package validation passed. The upstream native core and worker remain unchanged. Physical Steam Deck testing remains pending.
