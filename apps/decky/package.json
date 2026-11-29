@@ -1,5 +1,6 @@
 {
   "name": "@patchhub/decky",
+  "repository": "Mikaru0Mystic/PatchHub-English",
   "version": "0.7.4",
   "private": true,
   "type": "module",

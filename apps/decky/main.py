@@ -46,7 +46,7 @@ class Plugin:
         state_dir = home / ".local/share/patchhub"
         self.app_update = AppUpdate(root, state_dir)
         self._app_update_gate = (home / '.cache/patchhub-decky-install/journal.json').exists()
-        self._app_update_checker = asyncio.create_task(self._app_update_loop())
+        # Fork releases use manual ZIP installation; source refresh schedules remain active.
         run_uid = run_gid = None
         if os.geteuid() == 0:
             import pwd
