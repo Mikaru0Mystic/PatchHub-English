@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
-# Online entry point: keep the implementation and recovery logic in Python.
-# A function definition prevents a truncated download from running its body.
-patchhub_install() (
-    set -eu
-    installer=$(curl -fsSL https://raw.githubusercontent.com/Mabinogi-Cichol/patchhub/main/scripts/install-decky.py)
-    if [ -z "$installer" ]; then
-        printf '%s\n' '安装器下载内容为空，已停止。' >&2
-        exit 1
-    fi
-    python3 -c "$installer" "$@"
-)
-patchhub_install "$@"
+# Bilingual edition is distributed as a complete Decky ZIP. The upstream
+# terminal installer requires matching tag/package versions and is not used.
+printf '%s\n' \
+    'PatchHub Bilingual edition uses manual ZIP installation through Decky.' \
+    'Download patchhub-decky.zip from:' \
+    'https://github.com/Mikaru0Mystic/PatchHub-English/releases' \
+    'No files were downloaded or installed.' >&2
+exit 1

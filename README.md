@@ -1,79 +1,93 @@
-# PatchHub
+# PatchHub — bilingual Decky edition
 
-![PatchHub：Steam 游戏补丁助手](docs/images/branding/banner.png)
+A Chinese and English interface for the [PatchHub Steam game patch manager](https://github.com/Mabinogi-Cichol/patchhub). PatchHub scans your installed Steam library, finds patches in your configured sources, and downloads and installs the supported formats. Other results can be opened on their source websites.
 
-为 Steam 游戏查找、下载并安装补丁，支持 **Windows** 和 **Steam Deck**。自动扫描本机游戏库，汇总订阅源中的补丁；支持的补丁可直接安装，其余可打开来源网页手动处理。
+This fork is based on upstream **v0.7.4**, commit **`e9a09f450e3dcb643509ffb7a5f1b82ac3cb5ad2`**. The bilingual release is **`v0.7.4-i18n.1`**. The package and native runtime retain the numeric version **`0.7.4`**; **Settings → About** identifies **Bilingual edition 1**.
 
-[安装](#安装) · [客户端截图](#客户端截图) · [自定义订阅源](#自定义订阅源) · [本地构建](#本地构建)
+## Interface language
 
-## 安装
+At startup, the plugin reads the Steam interface language. Chinese locales, including Simplified and Traditional Chinese, use the preserved Chinese interface; all other or unknown Steam locales use English. It checks SteamClient first, then Steam LocalizationManager. Browser and OS preferences cannot override an unknown console locale. The first business screen waits until the Python host receives the same language, and a failed handshake offers a localized retry.
 
-从 [GitHub Releases](https://github.com/Mabinogi-Cichol/patchhub/releases/latest) 下载适合设备的安装包。
+The choice is made at plugin startup, with no language-setting or data migration required. Existing game names, patch titles, saved source names and user content keep their original text.
 
-### Windows
+## Install on Steam Deck
 
-- **安装版**：下载 `patchhub-windows-x64-setup.exe`，运行并按提示安装。
-- **便携版**：下载 `patchhub-windows-portable.zip`，完整解压后运行 `patchhub.exe`。
+1. Install and enable [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader).
+2. Download **`patchhub-decky.zip`** from [this fork's releases](https://github.com/Mikaru0Mystic/PatchHub-English/releases). Use the complete ZIP, not GitHub's source-code archive.
+3. Open Decky settings and use its local ZIP/file installer. Some Decky versions require enabling Developer mode before this option appears.
+4. Select the ZIP, then open **… → Decky → PatchHub**. The plugin remains named **PatchHub**.
 
-### Steam Deck
+The package is for **Linux x86-64**, including the Steam Deck. Its native runtime is bundled; a separate Rust, Wine or Python package installation is not required for normal use through Decky.
 
-界面语言在插件启动时跟随 Steam：中文语言使用中文，其他语言或无法识别的语言使用英文。游戏名称、补丁标题、来源名称与用户内容保持原文。
+### Replace an existing PatchHub installation
 
-The Decky interface follows the Steam language at plugin startup: Chinese locales use Chinese; all other or unknown locales use English. Game names, patch titles, source names and user content are preserved.
+Finish any active download, patch installation or recovery operation before replacing the plugin. Back up important game files and the existing PatchHub state if you need a migration backup. Install the complete bilingual ZIP through Decky over the existing **PatchHub** installation; do not create a second plugin folder or delete its data first.
 
-> [!IMPORTANT]
-> 两种 Steam Deck 安装方式都需要先安装并启用 [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader)。
+This fork preserves the upstream plugin identity, the `patchhub` folder, protocol v5, source IDs and data paths. Existing settings and records stay under **`~/.local/share/patchhub`**, including **`sources/rust-v1`** and **`host-v3`**. Existing source display names and source-provided titles are preserved, so those can still contain Chinese.
 
-#### 命令行在线安装
+### Updates
 
-在桌面模式打开 **Konsole**，保持 Steam 和 Decky 运行，然后执行以下命令。
+Open **Settings → About → Open fork releases** to find later bilingual ZIPs. Install them through Decky's local installer. Automatic *app* release checks are disabled in this edition so they cannot replace the interface with an upstream build without this localization. **Patch-source refreshes and their schedules still work normally.** Recovery of an unfinished older app update remains available.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/Mabinogi-Cichol/patchhub/main/install.sh | bash
+The upstream terminal installer requires an exact match between release tags and package versions. Because this edition uses an fork release tag and the original numeric runtime version, **manual ZIP installation is the supported route**. This fork's `install.sh` only prints that route and performs no download or installation. The Python recovery implementation and its security checks remain in the source.
+
+If another plugin manager tracks the original PatchHub repository, exclude PatchHub from that manager's upstream app updates and use the fork release page.
+
+## Translation coverage
+
+The Decky game list, patch details, source settings, script editor controls, cache controls, progress and recovery screens, dialogs, notifications, accessibility labels, shared status descriptions and Python-host/installer error messages support both Chinese and English.
+
+Game names, patch titles and descriptions, saved source names, imported Lua code and content returned by external patch sources are not translated. Language facts such as “Simplified Chinese” still describe the actual patch language; this fork does not translate the patches themselves. Protocol keys, source IDs, paths, parser rules, patch-source URLs and installation behavior are unchanged.
+
+The optional standalone LAN browser interface and Windows application retain the upstream language. Remote access remains off until explicitly enabled. This release targets the **Decky interface**.
+
+## Installation behavior
+
+The underlying v0.7.4 installer is unchanged. Supported ZIP/EXE patches use overwrite installation: a canceled or failed extraction can leave files that were already written. PatchHub does not promise automatic rollback of every patch. Close the game and pause Steam updates before applying patches; keep any backups needed to restore your game or saves.
+
+EXE patch support is the upstream static extraction workflow in its worker sandbox. It does not run arbitrary Windows installers. Historical operations and recovery records retain the upstream handling.
+
+## Native runtime provenance
+
+The localized frontend and Python host are built from this fork. **The Rust binaries are reused byte-for-byte from the official upstream v0.7.4 Decky release; they were not rebuilt for this translation.** The dependency versions, lockfiles, protocol schema, source scripts and existing dependency SBOM are unchanged.
+
+Upstream archive: [v0.7.4/patchhub-decky.zip](https://github.com/Mabinogi-Cichol/patchhub/releases/download/v0.7.4/patchhub-decky.zip)
+
+| File | SHA-256 |
+| --- | --- |
+| Upstream ZIP | `af340ebd6331e9514a0452ba8faa96583fcf17795490768ec507df301c53196a` |
+| `bin/patchhub-core` | `db2654652850fdd9abc061c200e19759d9105a92500dd883849fd1858f89a82d` |
+| `bin/patchhub-worker` | `045eab42926c672b7fa09f929361fd431dd4d81b3be6c56bdcdca2c41074dd9d` |
+
+The package includes the upstream MIT license, dependency license files, SBOM, runtime hash manifest and [native provenance record](docs/english-native-provenance.json). Matching published bytes is not an independent reproduction of the Rust build.
+
+## Development and validation
+
+Use the locked dependency graph:
+
+```sh
+npm ci --ignore-scripts
+python3 scripts/project_version.py --check
+npm run typecheck
+npm run test -w apps/decky
+node scripts/test-ui-contract.mjs
+npm run build:decky
+python3 -m unittest discover -s scripts -p 'test_install_decky.py'
+python3 -m unittest discover -s scripts -p 'test_decky_bootstrap.py'
 ```
 
-输入 `y` 确认安装。适用版本及要求见[安装器说明](apps/decky/README.md#终端安装器开发版)。
+The targeted host checks run from `apps/decky/backend`:
 
-> [!TIP]
-> 更新 PatchHub 时也可以执行同一条命令。
+```sh
+python3 -m unittest test_i18n test_app_update test_app_update_process test_source_service test_source_tasks
+```
 
-#### ZIP 离线安装
+For a complete package, place the verified native binaries under `target/linux/release/`, run `npm run package:plugin -w apps/decky`, then run `python3 scripts/package-artifacts.py --platform decky` with the matching dependency SBOM at `.artifacts/dependencies.cdx.json`. To rebuild the native runtime instead, use the upstream Rust 1.94 toolchain and build instructions, regenerate the SBOM and update the provenance accordingly.
 
-> [!NOTE]
-> 可以先在另一台设备下载 ZIP，再传到 Steam Deck。部分 Decky Loader 版本需启用开发者模式才会显示本地 ZIP 安装入口。
+The fork's bilingual validation workflow has read-only permissions. The inherited upstream publishing workflow is gated to the original upstream repository; pushing a fork tag does not automatically publish a release. Fork releases are packaged and published deliberately.
 
-1. 从 Releases 下载 `patchhub-decky.zip`，传到 Steam Deck。
-2. 打开 Decky 设置，通过本地 ZIP 安装入口选择该文件。
-3. 返回游戏模式，按 **“…” → Decky → PatchHub** 打开插件。
+Unit, presentation, type and package checks are recorded in the bilingual release notes. This translation has not yet been tested on a physical Steam Deck, so it does not claim hardware or real-game patch-installation verification.
 
-更多操作见[客户端使用指南](docs/client-guide.md)，本机数据处理见[隐私说明](docs/privacy.md)。
+## Attribution
 
-## 客户端截图
-
-### Windows 桌面客户端
-
-| 游戏列表与补丁管理（Steam 库扫描结果） | 下载进度（演示） |
-| --- | --- |
-| ![Windows 游戏列表与补丁管理](docs/images/windows/01-patch-management.png) | ![Windows 下载进度](docs/images/windows/02-download-progress.png) |
-
-### Steam Deck 游戏模式
-
-| 游戏列表 | 补丁管理 | 下载进度 |
-| --- | --- | --- |
-| ![游戏列表](docs/images/decky/01-game-list.jpg) | ![补丁管理](docs/images/decky/02-patch-management.jpg) | ![下载进度](docs/images/decky/03-download-progress.jpg) |
-
-## 自定义订阅源
-
-PatchHub 支持在 Windows 和 Steam Deck 上导入 Lua 来源。[自定义订阅源使用指南](docs/custom-subscription-sources.md)介绍如何导入、验证和维护来源，并附有可复制的规则与脚本示例。
-
-## 本地构建
-
-- Windows 快速预览：双击 `build-windows.bat`，增量构建 Rust 核心与 Flutter 应用后自动打开，跳过测试、静态分析和发行打包。应用位于 `apps/windows-flutter/build/windows/x64/runner/Release/patchhub.exe`。需要安装包、便携 ZIP、SBOM 和校验文件时使用原有 `build.bat`。
-- Decky：双击 `build-decky.bat`，通过默认 WSL 发行版构建 Linux 核心，再生成插件 ZIP、SBOM、校验文件及安装脚本。需 Windows Node.js/npm、Python 3.11+，以及已配置 Linux Rust 工具链和原生编译依赖的 WSL；工具链目录沿用 `scripts/build-linux.sh` 的 `.tools/linux-cargo`、`.tools/linux-rustup`。
-
-发行产物位于 `.artifacts`。命令行运行可加 `--no-pause` 禁用结束暂停，加 `--help --no-pause` 查看说明。
-
-> [!IMPORTANT]
-> 请依次运行发行构建。共用的 SBOM 和总校验表由最近一次发行构建生成。
-
-应用升版只修改根 `Cargo.toml` 的 `workspace.package.version`，构建入口自动同步其他清单；不构建时运行 `python scripts/project_version.py --sync`。生成的清单与锁文件需一并提交，详情见[版本管理](docs/features/platform-build-entrypoints/build-guide.md#应用版本)。
+PatchHub is copyright © 2026 PatchHub contributors and distributed under the [MIT license](LICENSE). This fork preserves that license and upstream attribution. Original design, client and source-development documents remain available in this repository and in the [upstream v0.7.4 README](https://github.com/Mabinogi-Cichol/patchhub/blob/v0.7.4/README.md).
