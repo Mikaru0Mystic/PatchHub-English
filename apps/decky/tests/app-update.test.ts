@@ -6,6 +6,9 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import * as ui from '@patchhub/ui';
+
+ui.setUiLanguage('en');
 
 const require = createRequire(import.meta.url);
 const output = ts.transpileModule(readFileSync(new URL('../src/app-update.tsx', import.meta.url), 'utf8'), {
@@ -26,108 +29,114 @@ function mount() {
   native.showModal = (element: any) => { modals.push(element); return { Close() { closed++; } }; };
   const exports: Record<string, any> = {};
   const modules: Record<string, any> = {
+    '@patchhub/ui': ui,
     '@decky/api': { callable: (method: string) => (...args: any[]) => new Promise((resolve, reject) => requests.push({ method, args, resolve, reject })), toaster: { toast(value: any) { toasts.push(value); } } },
     '@decky/ui': native, './route': { settingsRoutes: { about: '/settings' } },
     './app-update-view': { updateExecuting: (e: any) => ['preparing', 'applying'].includes(e?.state),
-      updateProgressLabel: (e: any) => `${e.percent ?? 0}% · 准备更新` },
+      updateProgressLabel: (e: any) => `${e.percent ?? 0}% · Preparing update` },
     react: { ...React,
       useState(initial: any) { const i = hook++; if (!(i in values)) values[i] = initial; return [values[i], (v: any) => { values[i] = v; }]; },
       useRef(initial: any) { const i = hook++; if (!(i in values)) values[i] = { current: initial }; return values[i]; },
       useEffect(effect: any) { if (first) cleanups.push(effect()); },
     },
   };
-  native.Navigation = { Navigate(path: string) { navigations.push(path); }, CloseSideMenus() {} };
+  native.Navigation = { Navigate(path: string) { navigations.push(path); }, NavigateToExternalWeb(path: string) { navigations.push(path); }, CloseSideMenus() {} };
   const schedule = (fn: any) => { const id = {}; timers.set(id, fn); return id; };
   runInNewContext(output, { exports, require: (id: string) => modules[id] ?? require(id), console, performance: { timeOrigin: 123 },
     setTimeout: schedule, clearTimeout: (id: any) => timers.delete(id), setInterval: schedule, clearInterval: (id: any) => timers.delete(id) });
   const render = () => { hook = 0; controls.length = 0; const html = renderToStaticMarkup(React.createElement(exports.AppUpdatePanel)); first = false; return html; };
-  const button = (label: string) => controls.find(c => c.name === 'DialogButton' && c.props.children?.props?.children === label)!.props;
+  const button = (label: string) => controls.find(c => c.name === 'DialogButton' && (c.props.children?.props?.children ?? c.props.children) === label)!.props;
   return { render, button, requests, timers, modals, toasts, navigations, exports, closed: () => closed, cleanup: () => cleanups.forEach(fn => fn?.()) };
 }
 
-test('update replaces the same single control with progress, without a modal or overlapping polls', async () => {
-  const ui = mount(); ui.render();
-  assert.equal(ui.requests.length, 1); assert.equal(ui.timers.size, 0);
-  assert.equal(ui.button('检查更新').style.width, '100%');
-  assert.equal(ui.button('检查更新').style.minWidth, 0);
-  ui.requests.shift().resolve({ state: 'available', current: '0.4.0', tag: 'v0.5.0' }); await tick();
-  const html = ui.render(); assert.doesNotMatch(html, /发布时间|稍后|跳过|查看更新进度/);
-  ui.button('更新至 v0.5.0').onClick(clickEvent);
-  ui.button('更新至 v0.5.0').onClick(clickEvent);
-  assert.equal(ui.requests.length, 1);
-  assert.match(ui.render(), /0%/);
-  const start = ui.requests.shift(); assert.equal(start.method, 'start_app_update'); assert.deepEqual(start.args, ['v0.5.0', 456]);
-  start.resolve({ state: 'available', execution: { state: 'preparing', percent: 32 } }); await tick();
-  assert.match(ui.render(), /32%/); assert.equal(ui.modals.length, 0);
-  const [id, timer] = [...ui.timers.entries()][0]; ui.timers.delete(id); void timer();
-  assert.equal(ui.requests.length, 1); assert.equal(ui.timers.size, 0);
-  ui.requests.shift().reject(new Error('reload')); await tick();
-  assert.match(ui.render(), /32%/); assert.doesNotMatch(ui.render(), /更新未完成/);
-  ui.cleanup(); assert.equal(ui.timers.size, 0);
-});
-
-test('plugin mount does not reopen update progress', async () => {
-  const ui = mount(); const stop = ui.exports.startAppUpdateNotifications();
-  assert.equal(ui.requests.length, 1);
-  assert.equal(ui.requests.shift().method, 'check_app_update');
+test('Bilingual fork does not check releases, claim notices or schedule update notifications', () => {
+  const ui = mount();
+  const stop = ui.exports.startAppUpdateNotifications();
+  assert.equal(ui.requests.length, 0);
+  assert.equal(ui.timers.size, 0);
+  assert.equal(ui.toasts.length, 0);
   stop();
+});
+
+test('Fork releases open manually even if an old update candidate was cached', async () => {
+  const ui = mount();
+  assert.match(ui.render(), /Automatic app updates are disabled/);
+  assert.equal(ui.requests.length, 1);
+  assert.equal(ui.requests[0].method, 'get_app_update_status');
+  ui.requests.shift().resolve({ state: 'available', current: '0.7.4', tag: 'v99.0.0' });
+  await tick();
+  const html = ui.render();
+  assert.doesNotMatch(html, /Update to v99|Check for updates/);
+  const button = ui.button('Open fork releases ↗');
+  assert.equal(button.style.width, '100%');
+  button.onClick();
+  assert.deepEqual(ui.navigations, ['https://github.com/Mikaru0Mystic/PatchHub-English/releases']);
+  assert.equal(ui.requests.length, 0);
   assert.equal(ui.modals.length, 0);
+  ui.cleanup();
+  assert.equal(ui.timers.size, 0);
 });
 
-test('startup awaits a fresh check then posts a native clickable update tip', async () => {
-  const ui = mount(); const stop = ui.exports.startAppUpdateNotifications();
-  const check = ui.requests.shift(); assert.equal(check.method, 'check_app_update');
-  assert.equal(ui.requests.length, 0); assert.equal(ui.timers.size, 0);
-  check.resolve({ state: 'available', tag: 'v0.6.0' }); await tick();
-  const claim = ui.requests.shift(); assert.equal(claim.method, 'claim_app_update_notice');
-  claim.resolve({ state: 'available', tag: 'v0.6.0' }); await tick();
-  assert.equal(ui.toasts.length, 1); assert.equal(ui.toasts[0].title, '发现新版 v0.6.0');
-  ui.toasts[0].onClick(clickEvent); assert.deepEqual(ui.navigations, ['/settings']);
-  assert.equal(ui.modals.length, 0); assert.equal(ui.timers.size, 1);
-  stop(); assert.equal(ui.timers.size, 0);
-});
-
-test('dismount during startup check does not claim a notification or schedule work', async () => {
-  const ui = mount(); const stop = ui.exports.startAppUpdateNotifications();
-  stop(); ui.requests.shift().resolve({ state: 'available' }); await tick();
-  assert.equal(ui.requests.length, 0); assert.equal(ui.toasts.length, 0); assert.equal(ui.timers.size, 0);
-});
-
-test('no new notice stays quiet after the startup check', async () => {
-  const ui = mount(); const stop = ui.exports.startAppUpdateNotifications();
-  ui.requests.shift().resolve({ state: 'up_to_date' }); await tick();
-  ui.requests.shift().resolve(null); await tick();
-  assert.equal(ui.toasts.length, 0); stop();
+test('unfinished updates retain recovery and avoid duplicate recovery requests', async () => {
+  const ui = mount(); ui.render();
+  ui.requests.shift().resolve({ state: 'idle', current: '0.7.4', needs_recovery: true });
+  await tick(); ui.render();
+  ui.button('Recover update').onClick();
+  ui.button('Recover update').onClick();
+  assert.equal(ui.requests.length, 1);
+  assert.equal(ui.requests[0].method, 'recover_app_update');
+  assert.match(ui.render(), /0%/);
+  ui.requests.shift().resolve({ state: 'idle', execution: { state: 'applying', stage: 'recovering', percent: 80 } });
+  await tick(); assert.match(ui.render(), /80%/);
+  assert.equal(ui.modals.length, 0);
+  const [id, timer] = [...ui.timers.entries()][0]; ui.timers.delete(id); void timer();
+  assert.equal(ui.requests.length, 1);
+  assert.equal(ui.requests[0].method, 'get_app_update_status');
+  assert.equal(ui.timers.size, 0);
+  ui.requests.shift().resolve({ state: 'idle', needs_recovery: false, execution: { state: 'completed' } });
+  await tick(); assert.doesNotMatch(ui.render(), /Recover update/);
+  ui.cleanup(); assert.equal(ui.timers.size, 0);
 });
 
 test('a completed request from an old Steam context does not keep the new client reloading', async () => {
   const ui = mount(); ui.render();
-  ui.requests.shift().resolve({ state: 'idle', current: '0.5.0', execution: {
+  ui.requests.shift().resolve({ state: 'idle', current: '0.7.4', execution: {
     state: 'completed', restart: 'requested', restart_context: 122,
-  } }); await tick(); assert.doesNotMatch(ui.render(), /正在重新加载/);
-  assert.ok(ui.button('检查更新')); ui.cleanup();
+  } });
+  await tick(); assert.doesNotMatch(ui.render(), /Reloading the interface/);
+  assert.ok(ui.button('Open fork releases ↗')); ui.cleanup();
 });
 
 test('reload failure retries only the UI reload', async () => {
   const ui = mount(); ui.render();
   ui.requests.shift().resolve({ state: 'idle', execution: {
     state: 'completed', restart: 'failed', restart_error: 'fixture',
-  } }); await tick(); ui.render(); ui.button('重新加载界面').onClick(clickEvent);
+  } });
+  await tick(); ui.render(); ui.button('Reload interface').onClick(clickEvent);
   assert.equal(ui.requests[0].method, 'restart_app_update_client');
   assert.deepEqual(ui.requests[0].args, [456]); ui.cleanup();
 });
-
 
 test('reload indicator uses the rendering page context rather than SharedJSContext', async () => {
   const ui = mount(); ui.render();
   ui.requests.shift().resolve({ state: 'idle', execution: {
     state: 'completed', restart: 'requested', restart_context: 456,
-  } }); await tick();
-  assert.match(ui.render(), /正在重新加载界面/);
+  } });
+  await tick(); assert.match(ui.render(), /Reloading the interface/);
   const [id, timer] = [...ui.timers.entries()][0]; ui.timers.delete(id); void timer();
   ui.requests.shift().resolve({ state: 'idle', execution: {
     state: 'completed', restart: 'requested', restart_context: 123,
-  } }); await tick();
-  assert.doesNotMatch(ui.render(), /正在重新加载/);
+  } });
+  await tick(); assert.doesNotMatch(ui.render(), /Reloading the interface/);
   ui.cleanup();
+});
+
+
+test('fork update notice follows the selected Chinese interface language', () => {
+  ui.setUiLanguage('zh');
+  const view = mount();
+  try {
+    assert.match(view.render(), /双语版 1|请从此分支的发行页面/);
+    assert.ok(view.button('打开分支发行版 ↗'));
+  } finally { view.cleanup(); ui.setUiLanguage('en'); }
 });
