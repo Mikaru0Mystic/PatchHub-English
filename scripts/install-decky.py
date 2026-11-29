@@ -25,7 +25,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-REPOSITORY = "Mabinogi-Cichol/patchhub"
+REPOSITORY = "Mikaru0Mystic/PatchHub-English"
 ASSET = "patchhub-decky.zip"
 NAME = "PatchHub"
 FOLDER = "patchhub"
